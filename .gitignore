@@ -1,0 +1,12 @@
+# Tout est exclu, sauf ce qui est listé
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/icone.svg
+!/AndroidManifest.xml
+!/construire.ps1
+!/src/
+!/res/
+!/test/
+!/bibliotheques/

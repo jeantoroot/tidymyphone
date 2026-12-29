@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.jeantoroot.tidymyphone"
+    android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+    <!-- Ni photos ni fichiers : tout passe par Shizuku, sur accord. Internet et l'installation ne servent qu'aux mises à jour (Maj.java) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <permission android:name="io.github.jeantoroot.tidymyphone.INTERNE" android:protectionLevel="signature"/>
+    <uses-permission android:name="io.github.jeantoroot.tidymyphone.INTERNE"/>
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- Accès facultatif, donné à la main dans les paramètres : la taille des caches dans le rappel -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <application android:label="@string/appli" android:icon="@drawable/ic_lanceur" android:theme="@style/Theme"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="false" android:enableOnBackInvokedCallback="true">
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
+        <activity android:name="perso.nettoyage.Accueil" android:exported="true" android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="perso.nettoyage.Applis" android:exported="false" android:windowSoftInputMode="stateHidden|adjustResize"/>
+        <activity android:name="perso.nettoyage.Dechets" android:exported="false"/>
+        <activity android:name="perso.nettoyage.Doublons" android:exported="false"/>
+        <activity android:name="perso.nettoyage.Visite" android:exported="false"/>
+        <activity android:name="perso.nettoyage.Maj" android:exported="false" android:launchMode="singleTop"/>
+        <activity android:name="perso.nettoyage.Aide" android:exported="false"/>
+        <activity android:name="perso.nettoyage.Contenu" android:exported="false"/>
+        <activity android:name="perso.nettoyage.Appli" android:exported="false"/>
+        <activity android:name="perso.nettoyage.Detail" android:exported="false"/>
+        <!-- Prête un doublon affiché, en lecture seule, à l'appli qui l'ouvre -->
+        <provider android:name="perso.nettoyage.Lecture" android:authorities="io.github.jeantoroot.tidymyphone.lecture" android:exported="false" android:grantUriPermissions="true"/>
+        <service android:name="perso.nettoyage.Passage" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <receiver android:name="perso.nettoyage.Passage$MiseAJour" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
+        <!-- Shizuku y dépose sa liaison ; la permission réserve cet accès à Android et à ADB -->
+        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="io.github.jeantoroot.tidymyphone.shizuku" android:enabled="true"
+            android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+    </application>
+</manifest>

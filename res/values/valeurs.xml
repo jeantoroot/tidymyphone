@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appli">TidyMyPhone</string>
+    <style name="Theme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowLightStatusBar">@bool/clair</item>
+        <item name="android:windowLightNavigationBar">@bool/clair</item>
+    </style>
+    <bool name="clair">true</bool>
+    <color name="fond">#FFF3F6F7</color>
+    <color name="carte">#FFFFFFFF</color>
+    <color name="texte">#FF14201F</color>
+    <color name="discret">#FF55656A</color>
+    <color name="accent">#FF00696B</color>
+    <color name="sur_accent">#FFFFFFFF</color>
+    <color name="trait">#FFDCE4E6</color>
+    <color name="alerte_fond">#FFFFEBD2</color>
+    <color name="alerte_texte">#FF6B3E00</color>
+    <!-- Bandeau et pastilles : mêmes teintes en clair et en sombre, texte blanc dessus -->
+    <color name="haut_debut">#FF00807C</color>
+    <color name="haut_fin">#FF0B4F6C</color>
+    <color name="fini_debut">#FF2E9B57</color>
+    <color name="fini_fin">#FF14693F</color>
+    <color name="blanc">#FFFFFFFF</color>
+    <color name="blanc_doux">#FFD6ECEE</color>
+    <color name="rayon">#FFFFC857</color>
+    <color name="bleu">#FF3B78D1</color>
+    <color name="corail">#FFD75F48</color>
+    <color name="ambre">#FFB97A00</color>
+    <color name="violet">#FF8259CC</color>
+    <color name="vert">#FF2B8F60</color>
+    <color name="icone_fond">#FF037A82</color>
+    <color name="canard">#FF00807C</color>
+</resources>

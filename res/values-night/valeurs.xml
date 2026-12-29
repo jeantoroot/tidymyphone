@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="clair">false</bool>
+    <color name="fond">#FF0F1416</color>
+    <color name="carte">#FF1A2225</color>
+    <color name="texte">#FFE7EDEE</color>
+    <color name="discret">#FFA5B3B7</color>
+    <color name="accent">#FF7AD5D3</color>
+    <color name="sur_accent">#FF00302F</color>
+    <color name="trait">#FF2D383C</color>
+    <color name="alerte_fond">#FF3D2C12</color>
+    <color name="alerte_texte">#FFFFD39B</color>
+</resources>

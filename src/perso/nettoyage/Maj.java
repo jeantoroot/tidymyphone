@@ -82,7 +82,7 @@ public class Maj extends Activity {
 
     // ---- Écran ----
 
-    private Info trouvee; private TextView etat, notes; private Button bouton; private boolean occupe;
+    private Info trouvee; private TextView etat, notes; private Button bouton; private boolean occupe, autorise;
     private final BroadcastReceiver suite = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE); if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) { startActivity(i.getParcelableExtra(Intent.EXTRA_INTENT)); return; }
@@ -97,6 +97,7 @@ public class Maj extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(suite, new IntentFilter(SUITE), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(suite, new IntentFilter(SUITE), "io.github.jeantoroot.tidymyphone.INTERNE", null);
         verifier();
     }
+    @Override protected void onResume() { super.onResume(); if (autorise && trouvee != null && getPackageManager().canRequestPackageInstalls()) { autorise = false; mettre(); } }
     @Override protected void onDestroy() { unregisterReceiver(suite); super.onDestroy(); }
 
     private void fini(String s) { occupe = false; etat.setText(s); bouton.setEnabled(true); bouton.setText(trouvee == null ? "Vérifier à nouveau" : "Mettre à jour"); }
@@ -109,7 +110,10 @@ public class Maj extends Activity {
     }
 
     private void mettre() {
-        if (occupe) return; travail("Téléchargement…"); Context c = getApplicationContext(); Info v = trouvee;
+        if (occupe) return;
+        // L'autorisation d'abord : la demander en pleine installation fait annuler celle-ci par Android
+        if (!getPackageManager().canRequestPackageInstalls()) { autorise = true; etat.setText("Autorise TidyMyPhone à installer sa mise à jour, puis reviens ici."); startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName()))); return; }
+        travail("Téléchargement…"); Context c = getApplicationContext(); Info v = trouvee;
         Ui.FOND.execute(() -> { String s = null; try { File f = telecharger(c, v); try { installer(c, f); } finally { f.delete(); } } catch (IOException | RuntimeException e) { s = "La mise à jour n'a pas marché : " + e.getMessage(); android.util.Log.w("Nettoyage", "mise à jour", e); }
             String t = s; Ui.ECRAN.post(() -> { if (!Ui.vivante(this)) return; if (t != null) fini(t); else { etat.setText("Confirme dans la fenêtre d'Android."); bouton.setEnabled(true); occupe = false; } }); });
     }

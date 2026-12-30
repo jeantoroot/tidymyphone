@@ -16,13 +16,13 @@ public class Contenu extends Activity {
 
     private void montrer(Moteur.Analyse a) {
         Ui.vider(l); Calcul.Plan p = a.plan(reg); Map<Calcul.Cache, Long> parts = Calcul.parts(a.caches, reg::ignoree, p); List<Moteur.Dechet> choisis = a.choisis();
-        l.addView(Ui.titre(this, Calcul.taille(p.liberer + a.tailleChoisie()) + " à libérer"));
+        String[] dit = Calcul.annonce(a.sur(reg, p), p.liberer + a.tailleChoisie()); l.addView(Ui.titre(this, dit[0] + " " + dit[1]));
         Ui.section(this, l, "Caches des applis : " + Calcul.taille(p.liberer));
-        Ui.note(this, l, "Des fichiers temporaires, que les applis recréent seules. Android efface les plus anciens d'abord : les parts ci-dessous sont estimées.");
+        Ui.note(this, l, "Des fichiers temporaires, que les applis recréent seules. Android efface les plus anciens d'abord : les parts ci-dessous sont estimées." + (parts.keySet().stream().allMatch(k -> k.prouve) ? "" : " « À confirmer » : cette appli n'a encore jamais été vidée ici, le premier nettoyage dira ce qu'Android accepte d'effacer."));
         LinearLayout c = Ui.carte(this); l.addView(c); long petits = 0; int n = 0;
         for (Map.Entry<Calcul.Cache, Long> e : parts.entrySet()) {
             Calcul.Cache k = e.getKey(); if (e.getValue() < Calcul.MO) { petits += e.getValue(); n++; continue; }
-            ligne(c, k, "Environ " + Calcul.taille(e.getValue()) + " sur " + Calcul.taille(k.taille));
+            ligne(c, k, "Environ " + Calcul.taille(e.getValue()) + " sur " + Calcul.taille(k.taille) + (k.prouve ? "" : ", à confirmer"));
         }
         if (n > 0) { if (c.getChildCount() > 0) c.addView(Ui.trait(this)); c.addView(new Ui.Ligne(this, null).badge(R.drawable.ic_appli, R.color.bleu).dire(Ui.nombre(n, "autre appli", "autres applis"), Calcul.taille(petits) + " en tout")); }
         if (parts.isEmpty()) c.addView(new Ui.Ligne(this, null).dire(a.cachesLus ? "Rien à vider" : "Mesure impossible", a.cachesLus ? "Ce qui reste est récent ou protégé." : ""));

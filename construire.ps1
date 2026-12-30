@@ -47,6 +47,6 @@ if (-not (Test-Path cle\nettoyage.p12)) {
 $infos = & "$bt\aapt2.exe" dump badging sortie\nettoyage.apk; Test-Etape 'lecture'
 $perm = @($infos | Select-String "^uses-permission.*name='([^']+)'" | ForEach-Object { $_.Matches[0].Groups[1].Value })
 if (Compare-Object $perm @('moe.shizuku.manager.permission.API_V23', 'android.permission.QUERY_ALL_PACKAGES', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.POST_NOTIFICATIONS', 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.REQUEST_INSTALL_PACKAGES', 'io.github.jeantoroot.tidymyphone.INTERNE', 'android.permission.PACKAGE_USAGE_STATS')) { throw "Permissions inattendues : $perm" }
-$cible = [int](($infos | Select-String "targetSdkVersion:'(\d+)'").Matches[0].Groups[1].Value); if ($cible -gt 36) { throw "Version visee trop recente : $cible" }
+$cible = [int](($infos | Select-String "targetSdkVersion:'(\d+)'").Matches[0].Groups[1].Value); if ($cible -gt 37) { throw "Version visee trop recente : $cible" }
 "Permissions : $($perm -join ', ') ; version visee : $cible"
 Get-Item sortie\nettoyage.apk | Select-Object Name, Length

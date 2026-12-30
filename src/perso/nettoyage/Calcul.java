@@ -22,6 +22,7 @@ final class Calcul {
         final int uid; final List<String> paquets = new ArrayList<>(); final long taille, quota;
         Cache(int uid, long taille, long quota) { this.uid = uid; this.taille = Math.max(0, taille); this.quota = Math.max(1, quota); }
         long fixe;                      // part qu'Android a déjà refusé de vider
+        boolean prouve;                 // déjà vu se vider : le chiffre annoncé est fiable
         double niveau() { return (double) taille / quota; }
         double vidable(double plancher) { return Math.max(0, taille - Math.max(plancher * quota, fixe)); }
     }
@@ -69,6 +70,21 @@ final class Calcul {
 
     /** Après un passage : ce qu'une appli a gardé alors qu'Android est descendu nettement plus bas chez une autre. 0 si rien n'indique un refus. */
     static long refus(long avant, long apres, long quota, double plusBas) { return apres > 10 * MO && plusBas < Double.MAX_VALUE && avant - apres < avant / 2 && (double) apres / Math.max(1, quota) > plusBas * 1.5 ? apres : 0; }
+
+    /** Android a-t-il vraiment vidé cette appli, au moins jusqu'au niveau atteint chez les autres ? */
+    static boolean prouve(long avant, long apres, long quota, double plusBas) { return avant - apres > 10 * MO && (apres < avant / 2 || plusBas < Double.MAX_VALUE && (double) apres / Math.max(1, quota) <= plusBas * 1.5); }
+
+    /** Dans les parts estimées, ce qui vient d'applis déjà vues se vider. */
+    static long sur(Map<Cache, Long> parts) { long s = 0; for (Map.Entry<Cache, Long> e : parts.entrySet()) if (e.getKey().prouve) s += e.getValue(); return s; }
+
+    /** Le chiffre à annoncer : un seul s'il est fiable, sinon la part sûre et le maximum. { chiffre, suite }. */
+    static String[] annonce(long sur, long max) {
+        if (max <= 0) return new String[] {taille(0), "à libérer"};
+        String a = taille(sur), b = taille(max);
+        if (sur >= max * 0.85 || a.equals(b)) return new String[] {b, "environ, à libérer"};
+        if (sur < 50 * MO || sur < max / 10) return new String[] {b, "à libérer au maximum"};
+        return new String[] {a, "à libérer, peut-être jusqu'à " + b};
+    }
 
     /** Étapes de 25 Mo à 500 Mo : assez fines pour s'arrêter à temps, assez peu pour finir vite. */
     static int etapes(long aLiberer) { return (int) Math.max(1, Math.min(40, Math.max(Math.min(8, aLiberer / (25 * MO)), aLiberer / (500 * MO)))); }

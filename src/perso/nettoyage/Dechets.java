@@ -18,7 +18,7 @@ public class Dechets extends Activity {
         super.onCreate(b); LinearLayout racine = Ui.racine(this), l = Ui.colonne(this); ScrollView s = new ScrollView(this); s.addView(l); racine.addView(s, new LinearLayout.LayoutParams(-1, -1)); l.addView(Ui.titre(this, "Déchets"));
         List<Moteur.Dechet> restes = new ArrayList<>(), apks = new ArrayList<>(), vides = new ArrayList<>(); if (Accueil.analyse != null) for (Moteur.Dechet d : Accueil.analyse.dechets) (d.installateur ? apks : d.vide || d.fichiers == 0 ? vides : restes).add(d);
         apks.sort((x, y) -> y.sens - x.sens);         // ce qui peut partir d'abord
-        note(l, "Ce qui est coché part avec le bouton en bas, sans toucher aux caches, ou au prochain « Nettoyer maintenant ». La nuit, seuls les restes sans aucun doute partent seuls.");
+        note(l, "Ce qui est coché part avec le bouton en bas, sans toucher aux caches, ou au prochain « Nettoyer maintenant ». Rien n'est coché d'avance, et le nettoyage automatique n'y touche jamais : il ne vide que des caches.");
         groupe(l, "Restes d'applis supprimées", "Dossiers laissés par des applis qui ne sont plus sur le téléphone.", restes, null);
         groupe(l, "Installateurs", "Fichiers d'installation d'applis, dans le dossier Téléchargements. La suggestion ne coche rien : à toi de choisir.", apks, null);
         groupe(l, "Dossiers vides", "Ils ne prennent presque pas de place. Une appli peut s'en servir plus tard, et le recréera alors. Les dossiers des applis installées ne sont pas proposés.", vides, () -> { boolean v = false; for (Moteur.Dechet d : vides) v |= !d.choisi; for (Moteur.Dechet d : vides) d.choisi = v; recreate(); });

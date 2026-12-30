@@ -28,6 +28,8 @@ final class Moteur {
         List<Calcul.Cache> caches = new ArrayList<>(); List<Dechet> dechets = new ArrayList<>(); List<String> erreurs = new ArrayList<>();
         Calcul.Plan plan(Reglages r) { return Calcul.plan(caches, r::ignoree, r.garder()); }
         List<Dechet> choisis() { List<Dechet> l = new ArrayList<>(); for (Dechet d : dechets) if (d.choisi) l.add(d); return l; }
+        /** Ce qu'on est sûr de libérer : déchets choisis et caches déjà vus se vider. */
+        long sur(Reglages r, Calcul.Plan p) { return Calcul.sur(Calcul.parts(caches, r::ignoree, p)) + tailleChoisie(); }
         long tailleChoisie() { long t = 0; for (Dechet d : dechets) if (d.choisi) t += d.taille; return t; }
         List<String> cachesDe(int uid) { for (Calcul.Cache c : caches) if (c.uid == uid) return c.paquets; return List.of(); }
     }
@@ -43,7 +45,7 @@ final class Moteur {
             for (int i = 0; l != null && i < l.length(); i++) {
                 JSONObject x = l.getJSONObject(i); Calcul.Cache k = new Calcul.Cache(x.getInt("uid"), x.getLong("cache"), x.getLong("quota")); textes(x.getJSONArray("paquets"), k.paquets); a.caches.add(k);
             }
-            reg.appliquerRefus(a.caches, a.date);
+            reg.appliquerRefus(a.caches, a.date); reg.appliquerPreuves(a.caches);
             l = o.optJSONArray("restes");
             for (int i = 0; l != null && i < l.length(); i++) {
                 JSONObject x = l.getJSONObject(i); Dechet d = new Dechet(); d.racine = x.getString("racine"); d.paquet = x.getString("paquet"); d.taille = x.getLong("taille"); d.fichiers = x.getInt("fichiers");
@@ -55,7 +57,6 @@ final class Moteur {
                 for (int i = 0; i < l.length(); i++) {
                     Dechet d = a.dechets.get(i); JSONObject x = l.getJSONObject(i);
                     d.doute = d.fichiers == 0 ? "dossier vide" : reg.ignorees().contains(d.paquet) ? "ignorée à la main" : Regles.doute(d.racine, d.paquet, x.getInt("personnels"), x.getBoolean("complet"), vus.optLong(d.cle()), a.date);
-                    d.choisi = d.doute == null;
                 }
             }
             l = o.optJSONArray("installateurs");
@@ -71,6 +72,7 @@ final class Moteur {
 
     /** Efface ce qui est choisi dans l'analyse et, si « caches », les vide jusqu'au niveau prévu. Seul un vidage des caches compte comme nettoyage fait. */
     static Bilan nettoyer(Context c, Analyse a, Collection<Dechet> choisis, boolean automatique, boolean caches) throws IOException {
+        if (automatique) choisis = List.of();      // la nuit, uniquement des caches : tout le reste demande un accord
         long debut = System.currentTimeMillis(); Reglages reg = new Reglages(c); Calcul.Plan plan = a.plan(reg);
         try {
             JSONArray restes = new JSONArray(), apks = new JSONArray(), vides = new JSONArray();
@@ -92,10 +94,11 @@ final class Moteur {
             List<JSONObject> gains = new ArrayList<>(); JSONArray g = o.optJSONArray("gains"), applis = new JSONArray(); for (int i = 0; g != null && i < g.length(); i++) gains.add(g.getJSONObject(i));
             gains.sort((x, y) -> Long.compare(y.optLong("taille"), x.optLong("taille")));
             for (JSONObject x : gains) { List<String> p = a.cachesDe(x.optInt("uid")); if (!p.isEmpty() && applis.length() < 25) applis.put(new JSONObject().put("paquet", p.get(0)).put("avant", x.optLong("avant")).put("nom", nom(c, p.get(0))).put("taille", x.optLong("taille"))); }
-            JSONArray refus = o.optJSONArray("refus"); for (int i = 0; refus != null && i < refus.length(); i++) { List<String> p = a.cachesDe(refus.getJSONObject(i).optInt("uid")); if (!p.isEmpty()) reg.refus(p.get(0), refus.getJSONObject(i).optLong("taille"), System.currentTimeMillis()); }
+            Set<String> prouves = new HashSet<>(); JSONArray refus = o.optJSONArray("refus"); for (int i = 0; refus != null && i < refus.length(); i++) { List<String> p = a.cachesDe(refus.getJSONObject(i).optInt("uid")); if (p.isEmpty()) continue; reg.refus(p.get(0), refus.getJSONObject(i).optLong("taille"), System.currentTimeMillis()); if (refus.getJSONObject(i).optBoolean("prouve")) prouves.add(p.get(0)); }
+            reg.prouver(prouves);
             for (int i = 0; i < applis.length() && i < 3; i++) b.applis.add(applis.getJSONObject(i).optString("nom") + " : " + Calcul.taille(applis.getJSONObject(i).optLong("taille")));
             long annonce = 0; for (Dechet d : choisis) annonce += d.taille;
-            reg.passage(new JSONObject().put("reussi", !b.interrompu && (!caches || reussi)).put("applis", applis).put("duree", System.currentTimeMillis() - debut).put("libreAvant", o.optLong("libreAvant")).put("libreApres", o.optLong("libreApres")).put("effaces", effaces).put("annonce", (caches ? plan.liberer : 0) + annonce).put("date", b.date = System.currentTimeMillis()).put("caches", b.caches).put("dechets", b.dechets).put("auto", automatique).put("remarques", new JSONArray(b.remarques)), reussi);
+            reg.passage(new JSONObject().put("reussi", !b.interrompu && (!caches || reussi)).put("applis", applis).put("duree", System.currentTimeMillis() - debut).put("libreAvant", o.optLong("libreAvant")).put("libreApres", o.optLong("libreApres")).put("effaces", effaces).put("annonceSure", (caches ? Calcul.sur(Calcul.parts(a.caches, reg::ignoree, plan)) : 0) + annonce).put("annonce", (caches ? plan.liberer : 0) + annonce).put("date", b.date = System.currentTimeMillis()).put("caches", b.caches).put("dechets", b.dechets).put("auto", automatique).put("remarques", new JSONArray(b.remarques)), reussi);
             return b;
         } catch (JSONException e) { throw new IOException("Réponse illisible.", e); }
     }

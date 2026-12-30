@@ -60,6 +60,10 @@ final class Reglages {
     void appliquerRefus(java.util.Collection<Calcul.Cache> l, long maintenant) {
         JSONObject o = refus(); for (Calcul.Cache c : l) for (String k : c.paquets) { JSONObject x = o.optJSONObject(k); if (REFUS.contains(k)) c.fixe = c.taille; else if (x != null && maintenant - x.optLong("date") < 60 * Regles.JOUR) c.fixe = Math.min(c.taille, x.optLong("taille")); }
     }
+    /** Caches déjà vus se vider pour de bon. Applis Morphe : constaté les 27 et 28/12/2026. */
+    private static final Set<String> PROUVES = Set.of("app.morphe.android.youtube", "app.morphe.android.apps.youtube.music", "app.morphe.manager");
+    void appliquerPreuves(java.util.Collection<Calcul.Cache> l) { Set<String> s = p.getStringSet("prouves", Set.of()); for (Calcul.Cache c : l) c.prouve = c.paquets.stream().anyMatch(k -> s.contains(k) || PROUVES.contains(k)); }
+    void prouver(Set<String> paquets) { if (paquets.isEmpty()) return; Set<String> s = new HashSet<>(p.getStringSet("prouves", Set.of())); s.addAll(paquets); p.edit().putStringSet("prouves", s).apply(); }
     void refus(String paquet, long taille, long maintenant) { JSONObject o = refus(); try { if (taille > 0) o.put(paquet, new JSONObject().put("taille", taille).put("date", maintenant)); else o.remove(paquet); } catch (JSONException e) { throw new IllegalStateException(e); } p.edit().putString("refus", o.toString()).apply(); }
     private JSONObject refus() { try { return new JSONObject(p.getString("refus", "{}")); } catch (JSONException e) { return new JSONObject(); } }
 

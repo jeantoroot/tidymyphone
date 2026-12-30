@@ -66,7 +66,7 @@ public class Passage extends JobService {
                 Pont.Etat e = Pont.attendre(this, 30);
                 if (e != Pont.Etat.PRET) throw new java.io.IOException(e == Pont.Etat.ARRETE ? "Shizuku est arrêté." : "Shizuku n'est pas autorisé.");
                 Moteur.Analyse a = Moteur.analyser(this);
-                if (!arrete) { Moteur.Bilan b = Moteur.nettoyer(this, a, a.choisis(), true, true); Log.i("Nettoyage", "passage automatique : " + Calcul.taille(b.total())); if (r.option("notifier") && !b.interrompu) resultat(this, b); }
+                if (!arrete) { Moteur.Bilan b = Moteur.nettoyer(this, a, java.util.List.of(), true, true); Log.i("Nettoyage", "passage automatique : " + Calcul.taille(b.total())); if (r.option("notifier") && !b.interrompu) resultat(this, b); }
             } catch (Exception e) { Log.w("Nettoyage", "passage automatique impossible", e); r.report("Dernier essai sans succès, le " + Ui.date(System.currentTimeMillis()) + " : " + e.getMessage()); }
             alerter(r);
             jobFinished(p, false);      // sinon, nouvel essai une heure plus tard

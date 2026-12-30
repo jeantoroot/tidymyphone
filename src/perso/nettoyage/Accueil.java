@@ -133,14 +133,14 @@ public class Accueil extends Activity {
         long d = reg.dernier(); String fois = d == 0 ? "Aucun nettoyage pour l'instant" : "Dernier nettoyage " + Ui.date(d);
         if (travail) { dire(etape, "", "Quelques instants, je m'en occupe."); }
         else if (echec != null) { dire("Ça n'a pas marché", "", echec); }
-        else if (resultat != null) { dire(resultat.replace(" libérés", ""), resultat.endsWith(" libérés") ? "libérés" : "", "C'est fait !" + (plan == null ? "" : " " + (faire ? "Il reste environ " + Calcul.taille(total) + " à libérer." : "Tout est propre maintenant.") + "\n" + Calcul.taille(analyse.libre) + " libres sur " + Calcul.taille(analyse.capacite))); }
+        else if (resultat != null) { dire(resultat.replace(" libérés", ""), resultat.endsWith(" libérés") ? "libérés" : "", "C'est fait !" + (plan == null ? "" : " " + (faire ? "Il reste au plus " + Calcul.taille(total) + " à libérer." : "Tout est propre maintenant.") + "\n" + Calcul.taille(analyse.libre) + " libres sur " + Calcul.taille(analyse.capacite))); }
         else if (plan == null) { dire(pret ? "Prêt" : "En attente", "", fois); }
-        else { dire(faire ? Calcul.taille(total) : "Tout est propre", faire ? "environ, à libérer" : "", (faire ? "Un petit coup de propre ?" : "Rien à faire pour le moment.") + "\n" + fois + "\n" + Calcul.taille(analyse.libre) + " libres sur " + Calcul.taille(analyse.capacite)); }
+        else { String[] dit = Calcul.annonce(analyse.sur(reg, plan), total); dire(faire ? dit[0] : "Tout est propre", faire ? dit[1] : "", (faire ? "Un petit coup de propre ?" : "Rien à faire pour le moment.") + "\n" + fois + "\n" + Calcul.taille(analyse.libre) + " libres sur " + Calcul.taille(analyse.capacite)); }
 
         if (plan == null) { caches.dire("Caches des applis", "Fichiers temporaires que les applis recréent seules"); dechets.dire("Déchets", "Restes d'applis supprimées, installateurs inutiles"); }
         else {
             String limite = plan.limite == null ? "" : "\n" + Calcul.taille(plan.retenu()) + " laissés pour ne pas toucher à " + Moteur.nom(this, plan.limite.paquets.get(0));
-            caches.dire("Caches des applis", !analyse.cachesLus ? "Mesure impossible" : Calcul.taille(plan.total) + " en tout, " + Calcul.taille(plan.liberer) + " à libérer" + limite);
+            caches.dire("Caches des applis", !analyse.cachesLus ? "Mesure impossible" : Calcul.taille(plan.total) + " en tout, " + "au plus " + Calcul.taille(plan.liberer) + " à libérer" + limite);
             int n = analyse.dechets.size(), c = analyse.choisis().size();
             dechets.dire("Déchets", n == 0 ? "Rien trouvé" : Ui.nombre(n, "trouvé", "trouvés") + ", " + Ui.nombre(c, "choisi", "choisis") + " (" + Calcul.taille(analyse.tailleChoisie()) + ")");
         }
@@ -184,7 +184,7 @@ public class Accueil extends Activity {
     private void confirmer() {
         Moteur.Analyse a = analyse; if (a == null) return;
         Calcul.Plan p = a.plan(reg); List<Moteur.Dechet> l = a.choisis(); StringBuilder m = new StringBuilder();
-        if (p.liberer > 0) m.append("Caches : environ ").append(Calcul.taille(p.liberer)).append(", les plus anciens d'abord. Certaines applis seront un peu plus lentes à leur prochaine ouverture.\n\n");
+        if (p.liberer > 0) m.append("Caches : ").append(a.sur(reg, p) - a.tailleChoisie() >= p.liberer * 0.85 ? "environ " : "au plus ").append(Calcul.taille(p.liberer)).append(", les plus anciens d'abord. Certaines applis seront un peu plus lentes à leur prochaine ouverture.\n\n");
         if (!l.isEmpty()) { m.append("Effacés définitivement (").append(Calcul.taille(a.tailleChoisie())).append(") :\n"); for (int i = 0; i < l.size() && i < 12; i++) m.append("• ").append(Dechets.nom(this, l.get(i))).append('\n'); if (l.size() > 12) m.append("et ").append(l.size() - 12).append(" autres\n"); }
         if (m.length() == 0) m.append("Il n'y a rien à vider aujourd'hui. Valider ce premier passage met en route le nettoyage automatique.");
         new AlertDialog.Builder(this).setTitle("Nettoyer maintenant ?").setMessage(m.toString().trim()).setNegativeButton("Annuler", null).setPositiveButton("Nettoyer", (d, w) -> nettoyer(a, l, true)).show();

@@ -19,7 +19,7 @@ public class Detail extends Activity {
         if (doublons) ligne(c, Historique.quoi(o), o.optLong("doublons") < 0 ? "" : "Récupérables 30 jours, depuis l'écran Doublons");
         else {
             ligne(c, "Place gagnée", Calcul.taille(o.optLong("caches") + o.optLong("dechets"))); ligne(c, "Répartition", Calcul.taille(o.optLong("caches")) + " de caches, " + Calcul.taille(o.optLong("dechets")) + " de déchets");
-            if (o.has("annonce")) ligne(c, "Annoncé avant", "Environ " + Calcul.taille(o.optLong("annonce")));
+            if (o.has("annonce")) ligne(c, "Annoncé avant", (o.has("annonceSure") && o.optLong("annonceSure") < o.optLong("annonce") * 0.85 ? "De " + Calcul.taille(o.optLong("annonceSure")) + " à " : "Environ ") + Calcul.taille(o.optLong("annonce")));
             ligne(c, "Lancement", (o.optBoolean("auto") ? "Automatique" : "À la main") + (o.has("duree") ? ", en " + duree(o.optLong("duree")) : "") + (o.optBoolean("reussi", true) ? "" : ". Pas terminé"));
             if (o.has("libreApres")) ligne(c, "Place libre", Calcul.taille(o.optLong("libreAvant")) + " avant, " + Calcul.taille(o.optLong("libreApres")) + " après");
         }

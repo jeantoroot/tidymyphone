@@ -205,7 +205,7 @@ public class Nettoyeur extends INettoyeur.Stub {
             plusBas = Math.min(plusBas, bas); if (bas <= plancher) break;
         }
         r.put("entamees", entamees); JSONArray gains = new JSONArray(), refus = new JSONArray();
-        for (Map.Entry<Integer, Long> e : libres.entrySet()) { long apres = s.cache(e.getKey()), g = e.getValue() - apres; refus.put(new JSONObject().put("uid", (int) e.getKey()).put("taille", Calcul.refus(e.getValue(), apres, quotas.get(e.getKey()), plusBas))); if (g > Calcul.MO) gains.put(new JSONObject().put("uid", (int) e.getKey()).put("taille", g).put("avant", e.getValue())); }
+        for (Map.Entry<Integer, Long> e : libres.entrySet()) { long apres = s.cache(e.getKey()), g = e.getValue() - apres; refus.put(new JSONObject().put("uid", (int) e.getKey()).put("prouve", Calcul.prouve(e.getValue(), apres, quotas.get(e.getKey()), plusBas)).put("taille", Calcul.refus(e.getValue(), apres, quotas.get(e.getKey()), plusBas))); if (g > Calcul.MO) gains.put(new JSONObject().put("uid", (int) e.getKey()).put("taille", g).put("avant", e.getValue())); }
         r.put("gains", gains); r.put("refus", refus);
     }
 

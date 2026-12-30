@@ -84,6 +84,17 @@ final class Reglages {
         p.edit().putStringSet("ignorees", i).putStringSet("autorisees", a).apply();
     }
 
+    /** Applis peu ouvertes à garder : plus proposées. */
+    Set<String> gardees() { return p.getStringSet("gardees", Set.of()); }
+    void garderAppli(String paquet) { Set<String> g = new HashSet<>(gardees()); g.add(paquet); p.edit().putStringSet("gardees", g).apply(); }
+
+    /** Échecs de suite du passage automatique : combien, et depuis quand. */
+    int echecs() { return p.getInt("echecs", 0); }
+    long echecDepuis() { return p.getLong("echecDepuis", 0); }
+    void echec(long t) { p.edit().putInt("echecs", echecs() + 1).putLong("echecDepuis", echecs() == 0 ? t : echecDepuis()).apply(); }
+    /** Depuis quand un passage dû attend que l'écran s'éteigne. */
+    long attente(long t) { long a = p.getLong("attente", 0); if (a == 0 || a > t) p.edit().putLong("attente", a = t).apply(); return a; }
+
     /** Restes d'applis décochés à la main : ils ne repartent plus seuls. */
     Set<String> gardes() { return p.getStringSet("gardes", Set.of()); }
     void garde(String cle, boolean oui) { Set<String> g = new HashSet<>(gardes()); if (oui ? g.add(cle) : g.remove(cle)) p.edit().putStringSet("gardes", g).remove("vus").apply(); }
@@ -115,7 +126,7 @@ final class Reglages {
     void passage(JSONObject o, boolean reussi) {
         JSONObject c1 = cumul(); ajouter(c1, o, reussi);
         JSONArray a = historique(), n = new JSONArray(); n.put(o); for (int i = 0; i < a.length() && i < 99; i++) n.put(a.opt(i));
-        SharedPreferences.Editor e = p.edit().putString("historique", n.toString()).putString("cumul", c1.toString()); if (reussi) e.putLong("dernier", o.optLong("date")).putLong("alerte", 0).remove("report"); e.commit();
+        SharedPreferences.Editor e = p.edit().putString("historique", n.toString()).putString("cumul", c1.toString()); if (reussi) e.putLong("dernier", o.optLong("date")).putLong("alerte", 0).remove("report").remove("echecs").remove("echecDepuis").remove("attente"); e.commit();
         if (reussi) c.getSystemService(android.app.NotificationManager.class).cancelAll();
     }
 

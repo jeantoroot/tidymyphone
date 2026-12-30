@@ -58,7 +58,8 @@ public class Accueil extends Activity {
         LinearLayout quoi = Ui.carte(this);
         quoi.addView(caches = new Ui.Ligne(this, Ui.chevron(this)).badge(R.drawable.ic_caches, R.color.bleu).action(() -> ouvrir(analyse == null ? Applis.class : Contenu.class))); quoi.addView(Ui.trait(this));
         quoi.addView(dechets = new Ui.Ligne(this, Ui.chevron(this)).badge(R.drawable.ic_dechets, R.color.corail).action(() -> ouvrir(Dechets.class))); quoi.addView(Ui.trait(this));
-        quoi.addView(new Ui.Ligne(this, Ui.chevron(this)).badge(R.drawable.ic_copies, R.color.violet).dire("Doublons", "Fichiers identiques enregistrés plusieurs fois").action(() -> { if (Pont.etat(this) == Pont.Etat.PRET) ouvrir(Doublons.class); })); l.addView(quoi);
+        quoi.addView(new Ui.Ligne(this, Ui.chevron(this)).badge(R.drawable.ic_copies, R.color.violet).dire("Doublons", "Fichiers identiques enregistrés plusieurs fois").action(() -> { if (Pont.etat(this) == Pont.Etat.PRET) ouvrir(Doublons.class); })); quoi.addView(Ui.trait(this));
+        quoi.addView(new Ui.Ligne(this, Ui.chevron(this)).badge(R.drawable.ic_appli, R.color.ambre).dire("Applis oubliées", "Archivées, ou pas ouvertes depuis " + Oubli.MOIS + " mois").action(() -> { if (Pont.etat(this) == Pont.Etat.PRET) ouvrir(Oubliees.class); })); l.addView(quoi);
         LinearLayout suite = Ui.carte(this); suite.addView(passage = new Ui.Ligne(this, Ui.chevron(this)).badge(R.drawable.ic_jour, R.color.vert).action(() -> montrer(2))); l.addView(suite);
         astuce = Ui.carte(this); astuce.addView(new Ui.Ligne(this, null).badge(R.drawable.ic_astuce, R.color.ambre).dire("Le savais-tu ?", ASTUCES[(int) (System.currentTimeMillis() / Regles.JOUR % ASTUCES.length)])); l.addView(astuce);
     }

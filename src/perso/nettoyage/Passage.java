@@ -15,7 +15,7 @@ import android.content.Intent;
 import android.os.BatteryManager;
 import android.util.Log;
 
-/** Passage automatique : Android réveille l'appli environ une fois par heure quand le téléphone est au repos ; elle décide alors si c'est le moment. */
+/** Passage automatique : Android réveille l'appli environ une fois par heure ; elle décide alors si c'est le moment. */
 public class Passage extends JobService {
     private static final int TACHE = 1, DEMARRAGE = 2, RESULTAT = 3, RAPPEL = 5; private static final String CANAL = "problemes", BILANS = "bilans", VERSIONS = "versions", RAPPELS = "rappels";
     private volatile boolean arrete;
@@ -25,8 +25,8 @@ public class Passage extends JobService {
         if (!r.rappel()) { j.cancel(RAPPEL); c.getSystemService(NotificationManager.class).cancel(RAPPEL); }
         else if (j.getPendingJob(RAPPEL) == null) j.schedule(new JobInfo.Builder(RAPPEL, new ComponentName(c, Passage.class)).setPeriodic(3 * Rythme.HEURE).setPersisted(true).build());
         if (!r.auto()) { j.cancel(TACHE); c.getSystemService(NotificationManager.class).cancel(TACHE); return; }
-        JobInfo n = new JobInfo.Builder(TACHE, new ComponentName(c, Passage.class)).setPeriodic(Rythme.HEURE).setRequiresCharging(r.enCharge()).setRequiresDeviceIdle(true).setPersisted(true).build(), v = j.getPendingJob(TACHE);
-        if (v == null || v.isRequireCharging() != n.isRequireCharging() || v.getIntervalMillis() != n.getIntervalMillis()) j.schedule(n);
+        JobInfo n = new JobInfo.Builder(TACHE, new ComponentName(c, Passage.class)).setPeriodic(Rythme.HEURE).setRequiresCharging(r.enCharge()).setPersisted(true).build(), v = j.getPendingJob(TACHE);
+        if (v == null || v.isRequireDeviceIdle() || v.isRequireCharging() != n.isRequireCharging() || v.getIntervalMillis() != n.getIntervalMillis()) j.schedule(n);
     }
 
     /** Après une mise à jour de l'appli, sans attendre qu'on l'ouvre. */
@@ -58,17 +58,21 @@ public class Passage extends JobService {
             new Thread(() -> { rappeler(this); r.rappele(m); jobFinished(p, false); }, "rappel").start();
             return true;
         }
-        if (!r.aFaire(System.currentTimeMillis())) return false;
+        long debut = System.currentTimeMillis(); if (!r.aFaire(debut) || Rythme.patienter(getSystemService(android.os.PowerManager.class).isInteractive(), r.attente(debut), debut)) return false;
         BatteryManager pile = getSystemService(BatteryManager.class); int niveau = pile.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        if (!Rythme.batterieSuffit(niveau, pile.isCharging(), r.batterie())) { r.report("Reporté : batterie à " + niveau + " %, le " + Ui.date(System.currentTimeMillis())); alerter(r); return false; }
+        if (!Rythme.batterieSuffit(niveau, pile.isCharging(), r.batterie())) { r.report("Reporté : batterie à " + niveau + " %, le " + Ui.date(System.currentTimeMillis())); alerter(r, null); return false; }
         new Thread(() -> {
+            Pont.Etat e = null;
             try {
-                Pont.Etat e = Pont.attendre(this, 30);
-                if (e != Pont.Etat.PRET) throw new java.io.IOException(e == Pont.Etat.ARRETE ? "Shizuku est arrêté." : "Shizuku n'est pas autorisé.");
+                e = Pont.attendre(this, 30);
+                if (e != Pont.Etat.PRET) throw new java.io.IOException(e == Pont.Etat.ARRETE ? "Shizuku est arrêté." : e == Pont.Etat.ABSENT ? "Shizuku n'est pas installé." : "Shizuku n'est pas autorisé.");
                 Moteur.Analyse a = Moteur.analyser(this);
-                if (!arrete) { Moteur.Bilan b = Moteur.nettoyer(this, a, a.automatiques(), true, true); Log.i("Nettoyage", "passage automatique : " + Calcul.taille(b.total())); if (r.option("notifier") && !b.interrompu) resultat(this, b); }
-            } catch (Exception e) { Log.w("Nettoyage", "passage automatique impossible", e); r.report("Dernier essai sans succès, le " + Ui.date(System.currentTimeMillis()) + " : " + e.getMessage()); }
-            alerter(r);
+                if (!arrete) { Moteur.Bilan b = Moteur.nettoyer(this, a, a.automatiques(), true, true); Log.i("Nettoyage", "passage automatique : " + Calcul.taille(b.total())); if (!b.interrompu && r.aFaire(System.currentTimeMillis())) throw new java.io.IOException(b.remarques.isEmpty() ? "Android n'a pas terminé." : b.remarques.get(0)); if (r.option("notifier") && !b.interrompu) resultat(this, b); }
+            } catch (Exception x) {
+                Log.w("Nettoyage", "passage automatique impossible", x); boolean pause = e != Pont.Etat.PRET && getSystemService(android.os.PowerManager.class).isPowerSaveMode();      // Shizuku est alors en pause : ce n'est pas une panne
+                if (!pause && !arrete) r.echec(System.currentTimeMillis()); r.report((pause ? "Reporté : économie d'énergie en cours, le " : "Dernier essai sans succès, le ") + Ui.date(System.currentTimeMillis()) + (pause ? "" : " : " + x.getMessage()) + " Nouvel essai dans l'heure.");
+            }
+            alerter(r, e);
             jobFinished(p, false);      // sinon, nouvel essai une heure plus tard
         }, "passage").start();
         return true;
@@ -76,7 +80,7 @@ public class Passage extends JobService {
 
     @Override public boolean onStopJob(JobParameters p) { arrete = true; Pont.interrompre(); return false; }
 
-    private void alerter(Reglages r) { long m = System.currentTimeMillis(); if (Rythme.prevenir(r.auto(), r.reference(), r.derniereAlerte(), m)) { prevenir(this); r.alerte(m); } }
+    private void alerter(Reglages r, Pont.Etat e) { long m = System.currentTimeMillis(); if (r.echecs() > 0 && Rythme.insister(r.echecs(), r.echecDepuis(), r.derniereAlerte(), m) || Rythme.prevenir(r.auto(), r.reference(), r.derniereAlerte(), m)) { prevenir(this, r, e); r.alerte(m); } }
 
     static void canal(Context c) {
         NotificationChannel n = new NotificationChannel(CANAL, "Nettoyage bloqué", NotificationManager.IMPORTANCE_LOW);
@@ -104,7 +108,15 @@ public class Passage extends JobService {
     }
     static boolean mesurePermise(Context c) { return c.getSystemService(android.app.AppOpsManager.class).unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), c.getPackageName()) == android.app.AppOpsManager.MODE_ALLOWED; }
 
-    private static void prevenir(Context c) { notifier(c, CANAL, TACHE, "Le nettoyage n'a pas pu se faire", "Touche pour voir ce qui le bloque.", PendingIntent.getActivity(c, 0, new Intent(c, Accueil.class), PendingIntent.FLAG_IMMUTABLE)); }
+    /** La cause, et quoi faire. Toucher la notification ouvre l'endroit où ça se règle. */
+    private static void prevenir(Context c, Reglages r, Pont.Etat e) {
+        Intent i = new Intent(c, Accueil.class), s = c.getPackageManager().getLaunchIntentForPackage(Pont.SHIZUKU); String t;
+        if (e == Pont.Etat.ARRETE) { t = "Shizuku est arrêté. Touche, puis « Démarrer ». Le Wi-Fi doit être allumé."; if (s != null) i = s; }
+        else if (e == Pont.Etat.ABSENT) t = "Shizuku n'est plus installé. Touche pour être guidé.";
+        else if (e == Pont.Etat.A_AUTORISER || e == Pont.Etat.REFUSE) t = "Shizuku attend ton accord. Touche, puis « Autoriser ».";
+        else t = (r.report().isEmpty() ? "" : r.report() + "\n") + "Touche pour lancer le nettoyage à la main.";
+        notifier(c, CANAL, TACHE, "Le nettoyage n'a pas pu se faire", t, PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    }
 
     private static void notifier(Context c, String canal, int id, String titre, String texte, PendingIntent i) {
         canal(c); c.getSystemService(NotificationManager.class).notify(id, new Notification.Builder(c, canal).setSmallIcon(R.drawable.ic_notif).setColor(c.getColor(R.color.canard)).setContentTitle(titre).setContentText(texte.replace("\n", ", ")).setStyle(new Notification.BigTextStyle().bigText(texte)).setContentIntent(i).setAutoCancel(true).build());

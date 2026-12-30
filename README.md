@@ -12,6 +12,7 @@ Une petite appli Android, gratuite et sans publicité, qui fait de la place sur 
 - trouve les fichiers d'installation oubliés et les dossiers vides ;
 - repère les fichiers en double et les met de côté 30 jours avant leur effacement ;
 - garde un historique détaillé de ce qui a été libéré ;
+- montre les applis archivées ou pas ouvertes depuis trois mois, et les désinstalle si tu le demandes ;
 - peut rappeler de nettoyer tous les 15 jours, si le nettoyage automatique est coupé.
 
 ## Ce qu'elle ne fait pas

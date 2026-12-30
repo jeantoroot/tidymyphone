@@ -139,6 +139,11 @@ public class Tests {
         int s = Rythme.EN_SEMAINE; v("en semaine", du(d, d, le(11, 10), s, 9) && !du(d, d, le(10, 10), s, 9) && du(d, d, le(11, 14), s, 9) && !du(d, d, le(11, 8), s, 9) && !du(le(4, 11), 0, le(8, 10), s, 9) && du(le(4, 11), 0, le(11, 10), s, 9));
         v("semaine jamais le week-end avant 10 jours", !du(le(2, 10), 0, le(9, 10), s, 9) && !du(le(2, 10), 0, le(10, 10), s, 9) && du(le(2, 10), 0, le(11, 10), s, 9));
         v("rappel", Rythme.rappeler(true, d, d + 15 * Regles.JOUR, 9) && !Rythme.rappeler(true, d, d + 15 * Regles.JOUR, 8) && !Rythme.rappeler(true, d, d + 15 * Regles.JOUR, 19) && !Rythme.rappeler(true, d, d + 14 * Regles.JOUR, 12) && !Rythme.rappeler(false, d, d + 20 * Regles.JOUR, 12) && Rythme.rappeler(true, d, d - Regles.JOUR, 12));
+        long h = Rythme.HEURE; v("écran allumé", Rythme.patienter(true, d, d + 5 * h) && !Rythme.patienter(false, d, d + 5 * h) && !Rythme.patienter(true, d, d + 24 * h));
+        v("échecs répétés", !Rythme.insister(2, d, 0, d + 9 * h) && !Rythme.insister(3, d, 0, d + 2 * h) && Rythme.insister(3, d, 0, d + 3 * h) && !Rythme.insister(9, d, d + 3 * h, d + 9 * h) && Rythme.insister(80, d, d + 3 * h, d + 80 * h));
+        long J = Regles.JOUR; v("appli oubliée", Oubli.ancienne(d, d - 9 * J, d + 90 * J) && !Oubli.ancienne(d, 0, d + 89 * J) && !Oubli.ancienne(0, d, d + 5 * J) && !Oubli.ancienne(0, 0, d)); v("depuis", Oubli.depuis(d, d + 100 * J).equals("3 mois") && Oubli.depuis(d, d + 400 * J).equals("un an") && Oubli.depuis(d, d + 800 * J).equals("2 ans"));
+        v("date fausse", Oubli.phrase(false, 1, d).equals("aucune ouverture connue") && Oubli.phrase(false, d, d + 100 * J).equals("pas ouverte depuis 3 mois") && Oubli.phrase(true, d, d).equals("archivée depuis peu"));
+        v("conseil", Oubli.conseil("messagerie", false).contains("conversations") && Oubli.conseil(null, true).contains("Remettre") && !Oubli.conseil(null, false).contains("Attention"));
         v("batterie", Rythme.batterieSuffit(30, false, 30) && !Rythme.batterieSuffit(29, false, 30) && Rythme.batterieSuffit(5, true, 30));
     }
     private static void parts() {

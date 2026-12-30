@@ -13,7 +13,7 @@ $t = Join-Path ([IO.Path]::GetTempPath()) ('nettoyage-' + (Get-Date -Format 'yyy
 foreach ($d in 'tests', 'gen', 'classes', 'dex', 'lib') { New-Item -ItemType Directory -Force "$t\$d" | Out-Null }
 New-Item -ItemType Directory -Force sortie, cle | Out-Null
 
-javac -encoding UTF-8 -d "$t\tests" src\perso\nettoyage\Regles.java src\perso\nettoyage\Calcul.java src\perso\nettoyage\Rythme.java src\perso\nettoyage\Conseil.java src\perso\nettoyage\Vides.java src\perso\nettoyage\Copies.java src\perso\nettoyage\Version.java test\Tests.java; Test-Etape 'compilation des tests'
+javac -encoding UTF-8 -d "$t\tests" src\perso\nettoyage\Regles.java src\perso\nettoyage\Calcul.java src\perso\nettoyage\Rythme.java src\perso\nettoyage\Conseil.java src\perso\nettoyage\Vides.java src\perso\nettoyage\Oubli.java src\perso\nettoyage\Copies.java src\perso\nettoyage\Version.java test\Tests.java; Test-Etape 'compilation des tests'
 java '-Dstdout.encoding=UTF-8' -cp "$t\tests" perso.nettoyage.Tests @args; Test-Etape 'tests'
 
 & "$bt\aapt2.exe" compile --dir res -o "$t\res.zip"; Test-Etape 'ressources'

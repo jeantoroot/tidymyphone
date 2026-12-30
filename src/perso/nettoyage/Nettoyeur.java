@@ -51,7 +51,7 @@ public class Nettoyeur extends INettoyeur.Stub {
     public static void main(String[] a) {
         Context c = null;
         try { android.os.Looper.prepareMainLooper(); Class<?> t = Class.forName("android.app.ActivityThread"); c = (Context) t.getMethod("getSystemContext").invoke(t.getMethod("systemMain").invoke(null)); } catch (Exception | LinkageError e) { System.err.println("sans contexte : " + e); }
-        Nettoyeur n = new Nettoyeur(c); System.out.println(a.length > 0 && a[0].equals("doublons") ? n.doublons() : n.analyser()); System.exit(0);
+        Nettoyeur n = new Nettoyeur(c); System.out.println(a.length > 0 && a[0].equals("doublons") ? n.doublons() : a.length > 0 && a[0].equals("usage") ? n.usage() : n.analyser()); System.exit(0);
     }
 
     // ---- Analyse ----
@@ -106,6 +106,42 @@ public class Nettoyeur extends INettoyeur.Stub {
     @Override public String relance() {
         try { return android.os.Build.VERSION.SDK_INT < 33 ? "non" : lancer(30, "pm", "grant", Pont.SHIZUKU, "android.permission.WRITE_SECURE_SETTINGS")[0]; } catch (Exception e) { Log.w(TAG, "relance", e); return "non"; }
     }
+
+    /** Dernière ouverture de chaque appli, et applis dont un widget est en place. Lecture seule. */
+    @Override public String usage() {
+        try {
+            JSONObject vues = new JSONObject(); JSONArray widgets = new JSONArray(); long m = System.currentTimeMillis();
+            IBinder b = (IBinder) Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "usagestats"); Object s = Class.forName("android.app.usage.IUsageStatsManager$Stub").getMethod("asInterface", IBinder.class).invoke(null, b);
+            Method q = Class.forName("android.app.usage.IUsageStatsManager").getMethod("queryUsageStats", int.class, long.class, long.class, String.class, int.class);
+            for (int k = 0; k < 4; k++) {      // jours, semaines, mois, années
+                Object r = q.invoke(s, k, m - 730 * Regles.JOUR, m, APPELANT, 0); if (r == null) continue;
+                for (Object o : (List<?>) r.getClass().getMethod("getList").invoke(r)) { android.app.usage.UsageStats u = (android.app.usage.UsageStats) o; long t = Math.max(u.getLastTimeUsed(), Math.max(u.getLastTimeVisible(), u.getLastTimeForegroundServiceUsed())); if (t > vues.optLong(u.getPackageName())) vues.put(u.getPackageName(), t); }
+            }
+            if (vues.length() == 0) throw new IOException("Android n'a pas donné les dates d'ouverture.");      // sinon, tout paraîtrait oublié
+            String d = exiger("dumpsys", "appwidget"); int i = d.indexOf("\nWidgets:"); if (i < 0) throw new IOException("Liste des widgets illisible."); int j = d.indexOf("\nHosts:", i);
+            Matcher w = Pattern.compile("ComponentInfo\\{([^/}]+)/").matcher(d.substring(i, j < 0 ? d.length() : j)); while (w.find()) widgets.put(w.group(1));
+            return new JSONObject().put("vues", vues).put("widgets", widgets).toString();
+        } catch (Exception e) { throw new IllegalStateException(e.getMessage() == null ? e.toString() : e.getMessage()); }
+    }
+
+    @Override public String tailles(String uids) {
+        try { JSONArray l = new JSONArray(uids); JSONObject r = new JSONObject(); Stats s = new Stats(); for (int i = 0; i < l.length(); i++) try { android.app.usage.StorageStats t = s.tout(l.getInt(i)); r.put("" + l.getInt(i), t.getAppBytes() + t.getDataBytes()); } catch (Exception e) { Log.w(TAG, "taille", e); } return r.toString(); } catch (Exception e) { throw new IllegalStateException(e.toString()); }
+    }
+
+    /** Sur appui seulement. Une appli ajoutée par la personne, jamais une appli d'usine. Renvoie "" si c'est fait, sinon l'explication. */
+    @Override public synchronized String desinstaller(String paquet) {
+        try { ajoutee(paquet); boolean archivee = !presente(paquet);
+            // Android ne retire une appli archivée que pour tout le téléphone : seulement si aucun autre profil ne l'utilise
+            if (archivee && exiger("dumpsys", "package", paquet).contains(" installed=true")) return "Un autre profil du téléphone utilise encore cette appli.";
+            String[] s = archivee ? lancer(90, "pm", "uninstall", paquet) : lancer(90, "pm", "uninstall", "--user", "0", paquet); return paquets().contains(paquet) ? "Android a refusé : " + s[1] : ""; } catch (Exception e) { return "" + e.getMessage(); }
+    }
+    /** Demande au magasin d'origine de remettre une appli archivée. */
+    @Override public String retablir(String paquet) {
+        try { ajoutee(paquet); String[] s = lancer(60, "pm", "request-unarchive", "--user", "0", paquet); return "0".equals(s[0]) && s[1].contains("Success") ? "" : "Android a refusé : " + s[1]; } catch (Exception e) { return "" + e.getMessage(); }
+    }
+    private static boolean presente(String p) throws IOException { Set<String> r = new HashSet<>(); lire(r, exiger("pm", "list", "packages", "-3", "--user", "0")); return r.contains(p); }
+    private static Set<String> paquets() throws IOException { Set<String> r = new HashSet<>(); lire(r, exiger("pm", "list", "packages", "-3", "-u", "--user", "0")); return r; }
+    private static void ajoutee(String p) throws IOException { if (!Regles.nomDePaquet(p) || p.equals("io.github.jeantoroot.tidymyphone") || p.equals(Pont.SHIZUKU) || !paquets().contains(p)) throw new IOException("Cette appli ne peut pas être retirée d'ici."); }
 
     private static File partage() throws IOException {
         File f = new File("/storage/emulated/0");

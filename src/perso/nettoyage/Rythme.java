@@ -44,6 +44,12 @@ final class Rythme {
     static final int RAPPEL = 15;
     static boolean rappeler(boolean actif, long reference, long maintenant, int heure) { return actif && heure >= 9 && heure < 19 && (maintenant < reference || maintenant - reference >= RAPPEL * JOUR); }
 
+    /** Écran allumé : on laisse la personne tranquille, mais pas plus d'une journée. */
+    static boolean patienter(boolean allume, long attente, long maintenant) { return allume && maintenant - attente < JOUR; }
+
+    /** Au moins trois échecs de suite, étalés sur trois heures : une notification, puis une tous les trois jours au plus. */
+    static boolean insister(int echecs, long depuis, long derniereAlerte, long maintenant) { return echecs >= 3 && maintenant - depuis >= 3 * HEURE && maintenant - derniereAlerte >= 3 * JOUR; }
+
     /** Deux semaines sans passage : une notification, puis une par semaine au plus. */
     static boolean prevenir(boolean actif, long reference, long derniereAlerte, long maintenant) {
         return actif && maintenant - reference >= 14 * JOUR && maintenant - derniereAlerte >= 7 * JOUR;

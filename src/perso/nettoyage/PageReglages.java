@@ -45,7 +45,7 @@ final class PageReglages {
         boolean oui = reg.auto(); auto.setChecked(oui); charge.setChecked(reg.enCharge()); details.setVisibility(oui ? View.VISIBLE : View.GONE); rappels.setVisibility(oui ? View.GONE : View.VISIBLE);
         boolean r = reg.rappel(); rappel.setChecked(r); rappeler.dire("Rappel tous les 15 jours", r ? "Prochain : " + new java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.FRENCH).format(new java.util.Date(reg.referenceRappel() + Rythme.RAPPEL * Rythme.JOUR)) : "Désactivé").setStateDescription(r ? "activé" : "désactivé"); mesure.setVisibility(r && !Passage.mesurePermise(a) ? View.VISIBLE : View.GONE);
         passage.dire("Une fois par semaine", !oui ? "Désactivé" : prochain()); passage.setStateDescription(oui ? "activé" : "désactivé"); branche.setStateDescription(reg.enCharge() ? "activé" : "désactivé");
-        jour.dire("Jour", nomJour(reg.jour())); heure.dire("Heure", "À partir de " + reg.heure() + " h, dès que le téléphone est au repos");
+        jour.dire("Jour", nomJour(reg.jour())); heure.dire("Heure", "À partir de " + reg.heure() + " h, dès que l'écran est éteint");
         batterie.dire("Batterie minimum", reg.batterie() + " %. Sans importance s'il est branché"); branche.dire("Seulement pendant la charge", reg.enCharge() ? "Attend que le téléphone soit branché" : "Non : se fait aussi sur batterie");
         force.dire("Force du nettoyage", force(reg.garder())); int n = reg.ignorees().size();
         applis.dire("Applis ignorées", (n == 0 ? "" : Ui.nombre(n, "choisie", "choisies") + " à la main, ") + (n == 0 ? "Banques" : "banques") + ", messageries et autres applis sensibles d'office");
@@ -54,7 +54,7 @@ final class PageReglages {
     String prochain() {
         if (reg.dernier() == 0) return "Commencera après un premier nettoyage à la main";
         long m = System.currentTimeMillis(), t = reg.prochain(m); String r = reg.report();
-        return (t <= m ? "Dès que le téléphone sera au repos" : "Prochain passage : " + Ui.date(t)) + (r.isEmpty() ? "" : "\n" + r);
+        return (t <= m ? "Dans l'heure, écran éteint" : "Prochain passage : " + Ui.date(t)) + (r.isEmpty() ? "" : "\n" + r);
     }
 
     private static String nomJour(int j) { for (int i = 0; i < JOURS.length; i++) if (JOURS[i] == j) return NOMS[i]; return NOMS[0]; }

@@ -14,4 +14,8 @@ interface INettoyeur {
     ParcelFileDescriptor ouvrir(String chemin) = 7;
     String contenu(String paquet) = 8;
     String relance() = 9;
+    String usage() = 10;
+    String tailles(String uids) = 11;
+    String desinstaller(String paquet) = 12;
+    String retablir(String paquet) = 13;
 }

@@ -30,18 +30,13 @@ public class Tests {
         for (String s : new String[] {"com.a.b", "fr.x_y.Z9"}) v("paquet " + s, Regles.nomDePaquet(s));
         for (String s : new String[] {"..", ".", "", "com", ".nomedia", "com..a", "com.a/../b", "com.a b", "Mes photos", "com.9a", null}) v("pas paquet " + s, !Regles.nomDePaquet(s));
 
-        for (String s : new String[] {"a.JPG", "x.msgstore.db.crypt15", "n.pdf", "z.zip", "b.db"}) v("personnel " + s, Regles.personnel(s));
-        for (String s : new String[] {"a.log", "journal", ".nomedia", "a.tmp", "lib.so"}) v("banal " + s, !Regles.personnel(s));
-
         long J = Regles.JOUR, n = 1000 * J;
-        v("reste sûr", Regles.doute("data", "com.jeu.vieux", 0, true, n - 8 * J, n) == null);
-        v("reste récent", Regles.doute("data", "com.jeu.vieux", 0, true, n - 2 * J, n) != null);
-        v("reste jamais vu", Regles.doute("data", "com.jeu.vieux", 0, true, 0, n) != null);
-        v("reste avec photos", Regles.doute("data", "com.jeu.vieux", 3, true, n - 8 * J, n) != null);
-        v("reste médias", Regles.doute("media", "com.jeu.vieux", 0, true, n - 8 * J, n) != null);
-        v("reste sensible", Regles.doute("data", "com.whatsapp", 0, true, n - 8 * J, n) != null);
-        v("reste courrier", Regles.doute("data", "com.google.android.gm", 0, true, n - 8 * J, n) != null); v("reste services Google", Regles.doute("data", "app.morphe.android.gms", 0, true, n - 8 * J, n) != null); v("cache des SMS libre", Regles.protection("com.google.android.apps.messaging", r) == null);
-        v("reste illisible", Regles.doute("obb", "com.jeu.vieux", 0, false, n - 8 * J, n) != null);
+        for (String s : new String[] {"files/IMG_1.JPG", "files/x.msgstore.db.crypt15", "files/n.pdf", "files/dessin.png", "files/save/slot1.dat", "files/save_1.dat", "files/notes.db", "files/Download/a.zip", "files/liste.txt", "files/world.sav", "files/Backups/x.zip", "files/voix.m4a"}) v("personnel " + s, Regles.personnel("data", s));
+        for (String s : new String[] {"cache/a.jpg", "files/image_cache/b.png", "files/a.log", "files/journal", "files/.nomedia", "files/log/x.txt", "files/lib.so", "files/il2cpp/a.png", "files/analytics.db", "files/bundle.zip", "files/licenses.txt", "files/UnityAds/v.mp4", "files/config.json"}) v("banal " + s, !Regles.personnel("data", s));
+        v("média", Regles.personnel("media", "a.zip") && Regles.personnel("media", "Images/a.jpg") && !Regles.personnel("media", ".cache/a.jpg") && !Regles.personnel("media", ".nomedia")); v("jeu", !Regles.personnel("obb", "main.1.com.jeu.obb") && !Regles.personnel("obb", "a.mp4"));
+        v("reste sûr", Regles.doute("com.jeu.vieux", 4, 0, true) == null); v("reste vide", Regles.doute("com.whatsapp", 0, 0, true) == null); v("reste avec photos", Regles.doute("com.jeu.vieux", 4, 3, true) != null); v("reste illisible", Regles.doute("com.jeu.vieux", 0, 0, false) != null);
+        v("reste sensible", Regles.doute("com.whatsapp", 4, 0, true) != null && Regles.doute("com.x8bit.bitwarden", 4, 0, true) != null); v("reste de banque sans rien de personnel", Regles.doute("fr.creditagricole.androidapp", 4, 0, true) == null); v("cache des SMS libre", Regles.protection("com.google.android.apps.messaging", r) == null);
+        Set<String> la = Set.of("com.tencent.mm", "org.la"); v("racine", Regles.resteRacine("com.vieux.jeu", la) && !Regles.resteRacine("com.tencent", la) && !Regles.resteRacine("org.la", la) && !Regles.resteRacine("org.la.plus", la) && !Regles.resteRacine("photos.vacances", la) && !Regles.resteRacine("Documents", la) && !Regles.resteRacine("../com.a", la));
 
         List<Calcul.Cache> l = List.of(c(1, "video", 9000, 64), c(2, "web", 3000, 300), c(3, "jeu", 200, 64), c(4, "sms", 90, 64), c(5, "petit", 5, 64));
         Calcul.Plan p = Calcul.plan(l, "sms"::equals, Calcul.GO);
@@ -66,7 +61,7 @@ public class Tests {
         v("microG n'a pas d'original", Conseil.origine("app.morphe.android.gms") == null); v("noms Morphe", Conseil.modifiee("com.google.android.youtube").equals("app.morphe.android.youtube") && Conseil.origine("app.morphe.android.youtube").equals("com.google.android.youtube") && Conseil.modifiee("org.x") == null);
         Conseil.Fichier maj = fichier("a.b", 3, 2, -1), pareil = fichier("a.b", 2, 2, -1), absent = fichier("a.b", 2, -1, -1);
         v("mise à jour gardée", sens(maj, maj) == Conseil.GARDER); v("déjà installée", sens(pareil, pareil) == Conseil.PARTIR); v("absente : à voir", sens(absent, absent) == Conseil.VOIR);
-        rythme(); parts(); refus(); v("version suivante", Version.plusRecente("v3.10", "3.9")); v("même version", !Version.plusRecente("3.0", "3.0.0")); v("version passée", !Version.plusRecente("2.9", "3.0")); v("version illisible", !Version.plusRecente("beta", "3.0"));
+        rythme(); parts(); refus(); v("version suivante", Version.plusRecente("v3.10", "3.9")); v("même version", !Version.plusRecente("3.0", "3.0.0")); v("version passée", !Version.plusRecente("2.9", "3.0")); v("bêta", Version.plusRecente("v0.4", "0.3") && Version.plusRecente("v0.10", "0.9") && Version.plusRecente("v1.0", "0.10") && !Version.plusRecente("v0.3", "0.3") && !Version.plusRecente("v0.3", "1.3")); v("version illisible", !Version.plusRecente("beta", "3.0"));
         dossiersVides(); copies();
         v("étapes", Calcul.etapes(20 * Calcul.MO) == 1 && Calcul.etapes(121 * Calcul.MO) == 4 && Calcul.etapes(Calcul.GO) == 8 && Calcul.etapes(25 * Calcul.GO) == 40);
         v("entamée", Calcul.entamee(100 * Calcul.MO, 90 * Calcul.MO)); v("pas entamée", !Calcul.entamee(100 * Calcul.MO, 97 * Calcul.MO)); v("grossie", !Calcul.entamee(1, Calcul.GO));
@@ -137,11 +132,11 @@ public class Tests {
     private static void rythme() {      // le 3 janvier 2027 est un dimanche
         int dim = java.util.Calendar.SUNDAY, sam = java.util.Calendar.SATURDAY; long d = le(3, 3);
         v("jamais avant un premier nettoyage", !du(0, d, le(30, 3), dim, 2) && !du(0, d, le(1, 3), 0, 2)); v("coupé", !Rythme.aFaire(false, d, d, le(30, 3), dim, 2, dim, 3)); v("horloge reculée", du(d, d, le(1, 14), dim, 2));
-        v("dimanche suivant", du(d, d, le(10, 2), dim, 2)); v("dimanche trop tôt", !du(d, d, le(10, 1), dim, 2)); v("dimanche fin du créneau", du(d, d, le(10, 6), dim, 2) && !du(d, d, le(10, 7), dim, 2)); v("pas le samedi", !du(d, d, le(9, 3), dim, 2));
+        v("dimanche suivant", du(d, d, le(10, 2), dim, 2)); v("dimanche trop tôt", !du(d, d, le(10, 1), dim, 2)); v("dimanche fin du créneau", du(d, d, le(10, 6), dim, 2) && du(d, d, le(10, 7), dim, 2)); v("créneau manqué : rattrapé le jour même, puis plus rien avant dimanche", du(d, d, le(10, 14), dim, 2) && du(d, d, le(11, 14), dim, 2) && !du(le(10, 14), d, le(16, 14), dim, 2) && du(le(10, 14), d, le(17, 3), dim, 2)); v("activé après le créneau : semaine suivante", !du(d, le(10, 12), le(10, 14), dim, 2)); v("pas le samedi", !du(d, d, le(9, 3), dim, 2));
         v("nettoyé la veille : on attend", !du(le(9, 20), d, le(10, 3), dim, 2)); v("minuit passé, samedi 23 h", du(d, d, le(10, 1), sam, 23) && du(d, d, le(9, 23), sam, 23) && !du(d, d, le(9, 1), sam, 23));
-        v("peu importe", !du(d, d, le(8, 3), 0, 2) && du(d, d, le(10, 3), 0, 2)); v("retard : autre jour, bonne heure", du(d, d, le(13, 3), dim, 2) && !du(d, d, le(13, 14), dim, 2)); v("gros retard : toute heure", du(d, d, le(15, 14), dim, 2));
+        v("peu importe", !du(d, d, le(8, 3), 0, 2) && du(d, d, le(10, 3), 0, 2)); v("retard : autre jour", du(d, d, le(13, 3), dim, 2) && du(d, d, le(13, 14), dim, 2)); v("gros retard : toute heure", du(d, d, le(15, 14), dim, 2));
         v("réactivé : pas en pleine journée", !du(d, le(29, 10), le(29, 14), dim, 2)); v("prochain", Rythme.prochain(true, d, d, le(4, 12), dim, 2) == le(10, 2) - 30 * 60_000L); v("prochain inconnu", Rythme.prochain(true, 0, 0, d, dim, 2) == 0);
-        int s = Rythme.EN_SEMAINE; v("en semaine", du(d, d, le(11, 10), s, 9) && !du(d, d, le(10, 10), s, 9) && !du(d, d, le(11, 14), s, 9) && !du(le(4, 11), 0, le(8, 10), s, 9) && du(le(4, 11), 0, le(11, 10), s, 9));
+        int s = Rythme.EN_SEMAINE; v("en semaine", du(d, d, le(11, 10), s, 9) && !du(d, d, le(10, 10), s, 9) && du(d, d, le(11, 14), s, 9) && !du(d, d, le(11, 8), s, 9) && !du(le(4, 11), 0, le(8, 10), s, 9) && du(le(4, 11), 0, le(11, 10), s, 9));
         v("semaine jamais le week-end avant 10 jours", !du(le(2, 10), 0, le(9, 10), s, 9) && !du(le(2, 10), 0, le(10, 10), s, 9) && du(le(2, 10), 0, le(11, 10), s, 9));
         v("rappel", Rythme.rappeler(true, d, d + 15 * Regles.JOUR, 9) && !Rythme.rappeler(true, d, d + 15 * Regles.JOUR, 8) && !Rythme.rappeler(true, d, d + 15 * Regles.JOUR, 19) && !Rythme.rappeler(true, d, d + 14 * Regles.JOUR, 12) && !Rythme.rappeler(false, d, d + 20 * Regles.JOUR, 12) && Rythme.rappeler(true, d, d - Regles.JOUR, 12));
         v("batterie", Rythme.batterieSuffit(30, false, 30) && !Rythme.batterieSuffit(29, false, 30) && Rythme.batterieSuffit(5, true, 30));

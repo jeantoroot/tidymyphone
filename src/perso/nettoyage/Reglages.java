@@ -35,7 +35,7 @@ final class Reglages {
     /** Jour du passage automatique (Calendar, 0 = peu importe), heure de début, batterie minimum. */
     int jour() { return p.getInt("jour", java.util.Calendar.SUNDAY); }
     void jour(int v) { p.edit().putInt("jour", v).apply(); }
-    int heure() { return p.getInt("heure", 2); }
+    int heure() { return p.getInt("heure", 7); }      // après la nuit : l'économie d'énergie maximale met alors Shizuku en pause
     void heure(int v) { p.edit().putInt("heure", v).apply(); }
     int batterie() { return p.getInt("batterie", 30); }
     void batterie(int v) { p.edit().putInt("batterie", v).apply(); }
@@ -84,13 +84,9 @@ final class Reglages {
         p.edit().putStringSet("ignorees", i).putStringSet("autorisees", a).apply();
     }
 
-    /** Date où chaque reste a été vu pour la première fois ; oublie ceux qui ont disparu. */
-    JSONObject vus(Set<String> presents, long maintenant) {
-        JSONObject avant, r = new JSONObject();
-        try { avant = new JSONObject(p.getString("vus", "{}")); } catch (JSONException e) { avant = new JSONObject(); }
-        try { for (String k : presents) r.put(k, avant.optLong(k, maintenant)); } catch (JSONException e) { throw new IllegalStateException(e); }
-        p.edit().putString("vus", r.toString()).apply(); return r;
-    }
+    /** Restes d'applis décochés à la main : ils ne repartent plus seuls. */
+    Set<String> gardes() { return p.getStringSet("gardes", Set.of()); }
+    void garde(String cle, boolean oui) { Set<String> g = new HashSet<>(gardes()); if (oui ? g.add(cle) : g.remove(cle)) p.edit().putStringSet("gardes", g).remove("vus").apply(); }
 
     /** Doublons mis de côté depuis moins de 30 jours ; ensuite, Android les a effacés. */
     JSONArray corbeille(long maintenant) {

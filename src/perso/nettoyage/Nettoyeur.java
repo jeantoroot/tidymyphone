@@ -95,7 +95,7 @@ public class Nettoyeur extends INettoyeur.Stub {
             List<JSONObject> l = new ArrayList<>(); File d = new File(partage(), "Android/data/" + paquet + "/cache"); File[] f = vraiDossier(d) ? d.listFiles() : null;
             if (f != null) for (File x : f) {
                 if (Files.isSymbolicLink(x.toPath())) continue; long taille = x.length(); int n = 1;
-                if (x.isDirectory()) { Mesure m = mesurer(x.toPath()); taille = m.taille; n = m.fichiers; }
+                if (x.isDirectory()) { Mesure m = mesurer("", x.toPath()); taille = m.taille; n = m.fichiers; }
                 if (n > 0) l.add(new JSONObject().put("nom", x.getName()).put("taille", taille).put("fichiers", n));
             }
             l.sort((x, y) -> Long.compare(y.optLong("taille"), x.optLong("taille"))); return r.put("elements", new JSONArray(l.subList(0, Math.min(8, l.size())))).toString();
@@ -116,17 +116,19 @@ public class Nettoyeur extends INettoyeur.Stub {
     private JSONArray restes() throws Exception {
         File base = partage(); Set<String> connus = connus(); JSONArray l = new JSONArray();
         for (String racine : Regles.RACINES) {
-            File[] f = new File(base, "Android/" + racine).listFiles();
+            boolean haut = "stockage".equals(racine); File[] f = (haut ? base : new File(base, "Android/" + racine)).listFiles();
             if (f == null) { if ("data".equals(racine)) throw new IOException("dossier Android/data illisible"); continue; }
             for (File d : f) {
-                if (!Regles.nomDePaquet(d.getName()) || connus.contains(d.getName()) || !vraiDossier(d)) continue;
-                Mesure m = mesurer(d.toPath());
+                if (!reste(racine, d.getName(), connus) || !vraiDossier(d)) continue;
+                Mesure m = mesurer(racine, d.toPath()); if (haut && m.fichiers == 0) continue;      // déjà dans les dossiers vides
                 l.put(new JSONObject().put("racine", racine).put("paquet", d.getName()).put("taille", m.taille).put("fichiers", m.fichiers).put("personnels", m.personnels)
                     .put("complet", m.complet).put("exemples", new JSONArray(m.exemples)));
             }
         }
         return l;
     }
+
+    private static boolean reste(String racine, String nom, Set<String> connus) { return "stockage".equals(racine) ? Regles.resteRacine(nom, connus) : Regles.nomDePaquet(nom) && !connus.contains(nom); }
 
     /** Installateurs APK du dossier Téléchargements, chacun avec une suggestion. */
     private JSONArray installateurs() throws Exception {
@@ -168,7 +170,7 @@ public class Nettoyeur extends INettoyeur.Stub {
 
     // ---- Nettoyage ----
 
-    /** Ordre : { liberer, surveilles:[uid], mesures:[uid], plancher, restes:[{racine,paquet,vide}], installateurs:[{chemin,taille,date}], vides:[chemin] }. */
+    /** Ordre : { liberer, surveilles:[uid], mesures:[uid], plancher, restes:[{racine,paquet,vide,sur}], installateurs:[{chemin,taille,date}], vides:[chemin] }. */
     @Override public synchronized String nettoyer(String texte) {
         stop = false; JSONObject r = new JSONObject(); JSONArray erreurs = new JSONArray();
         try {
@@ -215,12 +217,13 @@ public class Nettoyeur extends INettoyeur.Stub {
             File base = partage(); Set<String> connus = connus();       // relu maintenant : l'appli a pu être réinstallée
             for (int i = 0; i < l.length() && !stop; i++) {
                 String racine = l.getJSONObject(i).getString("racine"), paquet = l.getJSONObject(i).getString("paquet");
-                File d = new File(base, "Android/" + racine + "/" + paquet);
-                if (!Regles.RACINES.contains(racine) || !Regles.nomDePaquet(paquet) || connus.contains(paquet) || !vraiDossier(d)) { erreurs.put(paquet + " : laissé en place, la situation a changé"); continue; }
-                Mesure m = mesurer(d.toPath());
+                File d = new File(base, Regles.dossier(racine, paquet));
+                if (!Regles.RACINES.contains(racine) || !reste(racine, paquet, connus) || !vraiDossier(d)) { erreurs.put(paquet + " : laissé en place, la situation a changé"); continue; }
+                Mesure m = mesurer(racine, d.toPath());
+                if (l.getJSONObject(i).optBoolean("sur") && (m.personnels > 0 || !m.complet)) { erreurs.put(paquet + " : laissé en place, un fichier peut être personnel"); continue; }
                 if (l.getJSONObject(i).optBoolean("vide") && (m.fichiers > 0 || !m.complet)) { erreurs.put(paquet + " : laissé en place, il n'est plus vide"); continue; }
                 boolean ok = effacer(d.toPath());
-                taille += ok ? m.taille : Math.max(0, m.taille - mesurer(d.toPath()).taille);
+                taille += ok ? m.taille : Math.max(0, m.taille - mesurer(racine, d.toPath()).taille);
                 if (ok) faits.put(racine + "/" + paquet); else erreurs.put(paquet + " : effacé en partie");
             }
         }
@@ -283,16 +286,17 @@ public class Nettoyeur extends INettoyeur.Stub {
 
     // ---- Fichiers ----
 
-    private static final class Mesure { long taille; int fichiers, personnels; boolean complet = true; final List<String> exemples = new ArrayList<>(); }
+    private static final class Mesure { long taille; int fichiers, personnels; boolean complet = true; final List<String> exemples = new ArrayList<>(); }      // exemples : les fichiers personnels d'abord
 
     private static boolean vraiDossier(File d) { return Files.isDirectory(d.toPath(), LinkOption.NOFOLLOW_LINKS); }
 
-    private static Mesure mesurer(Path d) throws IOException {
+    private static Mesure mesurer(String racine, Path d) throws IOException {
         Mesure m = new Mesure();
         Files.walkFileTree(d, new SimpleFileVisitor<>() {       // ne suit jamais les liens
             @Override public FileVisitResult visitFile(Path f, BasicFileAttributes a) {
-                String n = f.getFileName().toString(); m.fichiers++; m.taille += a.size(); if (Regles.personnel(n)) m.personnels++;
-                if (m.exemples.size() < 6) m.exemples.add(d.relativize(f).toString());
+                String n = d.relativize(f).toString(); m.fichiers++; m.taille += a.size();
+                if (Regles.personnel(racine, n)) m.exemples.add(Math.min(m.personnels++, m.exemples.size()), n); else m.exemples.add(n);
+                if (m.exemples.size() > 6) m.exemples.remove(6);
                 return FileVisitResult.CONTINUE;
             }
             @Override public FileVisitResult visitFileFailed(Path f, IOException e) { m.complet = false; return FileVisitResult.CONTINUE; }
@@ -329,7 +333,10 @@ public class Nettoyeur extends INettoyeur.Stub {
         return r;
     }
 
-    /** Tous les paquets connus d'Android, chez tous les utilisateurs (double messagerie, dossier sécurisé), y compris archivés ou retirés en gardant leurs données. */
+    /**
+     * Tous les paquets connus d'Android, chez tous les utilisateurs (double messagerie, dossier sécurisé), y compris archivés ou retirés en gardant leurs données.
+     * Exception : une appli d'usine retirée par tous reste dans la liste d'Android, mais ses dossiers sont bien des restes.
+     */
     private static Set<String> connus() throws IOException {
         Set<String> r = new HashSet<>();
         for (int u : utilisateurs()) {
@@ -340,9 +347,14 @@ public class Nettoyeur extends INettoyeur.Stub {
             if (u == 0 && n < 20) throw new IOException("liste des applis incomplète");
             Log.i(TAG, "utilisateur " + u + " : " + n + " paquets, " + (r.size() - avant) + " nouveaux");
         }
+        Set<String> usine = new HashSet<>(), la = new HashSet<>(); boolean tous = true;
+        for (int u : utilisateurs()) try { lire(la, exiger("pm", "list", "packages", "--user", "" + u)); if (u == 0) lire(usine, exiger("pm", "list", "packages", "-s", "-u", "--user", "0")); } catch (IOException e) { tous = false; }
+        usine.removeAll(la); if (tous && la.size() >= 20) r.removeAll(usine);
         if (!r.contains("android") || !r.contains(APPELANT) || !r.contains("io.github.jeantoroot.tidymyphone")) throw new IOException("liste des applis incomplète");
         return r;
     }
+
+    private static void lire(Set<String> r, String liste) { for (String s : liste.split("\n")) { Matcher m = LIGNE.matcher(s.trim()); if (m.find()) r.add(m.group(1)); } }
 
     private static String exiger(String... c) throws IOException { String[] s = lancer(30, c); if (!"0".equals(s[0])) throw new IOException(String.join(" ", c) + " : " + s[1]); return s[1]; }
 

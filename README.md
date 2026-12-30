@@ -8,7 +8,8 @@ Une petite appli Android, gratuite et sans publicité, qui fait de la place sur 
 ## Ce qu'elle fait
 
 - vide les caches des applis, à la main ou une fois par semaine ;
-- trouve les fichiers d'installation oubliés, les dossiers vides et les restes d'applis désinstallées ;
+- supprime les restes d'applis désinstallées, et demande ton avis s'ils semblent contenir des photos, des documents ou des sauvegardes ;
+- trouve les fichiers d'installation oubliés et les dossiers vides ;
 - repère les fichiers en double et les met de côté 30 jours avant leur effacement ;
 - garde un historique détaillé de ce qui a été libéré ;
 - peut rappeler de nettoyer tous les 15 jours, si le nettoyage automatique est coupé.
@@ -28,7 +29,7 @@ Avant Android 13, Shizuku ne repart pas seul après un redémarrage : il faut l'
 
 ## Installer
 
-Télécharge le fichier `.apk` de la [dernière version](https://github.com/jeantoroot/tidymyphone/releases/latest), ouvre-le et accepte l'installation. L'appli prévient ensuite quand une nouvelle version existe.
+Télécharge le fichier `.apk` de la [dernière version](https://github.com/jeantoroot/tidymyphone/releases/latest), ouvre-le et accepte l'installation. L'appli prévient ensuite quand une nouvelle version existe. Elle est encore en bêta : les numéros commencent par 0 (les versions 1.0 à 1.2, plus anciennes, datent d'avant ce choix).
 
 Elle a été essayée sur des Galaxy S10, S24 et S25. Ailleurs, elle devrait fonctionner, sans garantie : vérifie la liste avant de nettoyer.
 

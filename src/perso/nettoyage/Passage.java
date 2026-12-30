@@ -66,7 +66,7 @@ public class Passage extends JobService {
                 Pont.Etat e = Pont.attendre(this, 30);
                 if (e != Pont.Etat.PRET) throw new java.io.IOException(e == Pont.Etat.ARRETE ? "Shizuku est arrêté." : "Shizuku n'est pas autorisé.");
                 Moteur.Analyse a = Moteur.analyser(this);
-                if (!arrete) { Moteur.Bilan b = Moteur.nettoyer(this, a, java.util.List.of(), true, true); Log.i("Nettoyage", "passage automatique : " + Calcul.taille(b.total())); if (r.option("notifier") && !b.interrompu) resultat(this, b); }
+                if (!arrete) { Moteur.Bilan b = Moteur.nettoyer(this, a, a.automatiques(), true, true); Log.i("Nettoyage", "passage automatique : " + Calcul.taille(b.total())); if (r.option("notifier") && !b.interrompu) resultat(this, b); }
             } catch (Exception e) { Log.w("Nettoyage", "passage automatique impossible", e); r.report("Dernier essai sans succès, le " + Ui.date(System.currentTimeMillis()) + " : " + e.getMessage()); }
             alerter(r);
             jobFinished(p, false);      // sinon, nouvel essai une heure plus tard
@@ -88,7 +88,8 @@ public class Passage extends JobService {
 
     private static void resultat(Context c, Moteur.Bilan b) {
         PendingIntent i = PendingIntent.getActivities(c, 1, new Intent[] {new Intent(c, Accueil.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), new Intent(c, Detail.class).putExtra("date", b.date)}, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        notifier(c, BILANS, RESULTAT, b.total() > 0 ? Calcul.taille(b.total()) + " libérés" : "Tout est propre", b.applis.isEmpty() ? "Le nettoyage de la semaine est fait." : String.join("\n", b.applis), i);
+        java.util.List<String> l = new java.util.ArrayList<>(b.applis); if (b.restes > 0) l.add(Ui.nombre(b.restes, "reste d'appli supprimé", "restes d'applis supprimés")); if (b.aVoir > 0) l.add(Ui.nombre(b.aVoir, "reste d'appli à vérifier", "restes d'applis à vérifier") + " dans Déchets");
+        notifier(c, BILANS, RESULTAT, b.total() > 0 ? Calcul.taille(b.total()) + " libérés" : "Tout est propre", l.isEmpty() ? "Le nettoyage de la semaine est fait." : String.join("\n", l), i);
     }
 
     /** Se passe de Shizuku : Android donne la place libre et, si la personne l'a permis, la taille des caches. */

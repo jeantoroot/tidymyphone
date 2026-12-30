@@ -18,8 +18,8 @@ public class Dechets extends Activity {
         super.onCreate(b); LinearLayout racine = Ui.racine(this), l = Ui.colonne(this); ScrollView s = new ScrollView(this); s.addView(l); racine.addView(s, new LinearLayout.LayoutParams(-1, -1)); l.addView(Ui.titre(this, "Déchets"));
         List<Moteur.Dechet> restes = new ArrayList<>(), apks = new ArrayList<>(), vides = new ArrayList<>(); if (Accueil.analyse != null) for (Moteur.Dechet d : Accueil.analyse.dechets) (d.installateur ? apks : d.vide || d.fichiers == 0 ? vides : restes).add(d);
         apks.sort((x, y) -> y.sens - x.sens);         // ce qui peut partir d'abord
-        note(l, "Ce qui est coché part avec le bouton en bas, sans toucher aux caches, ou au prochain « Nettoyer maintenant ». Rien n'est coché d'avance, et le nettoyage automatique n'y touche jamais : il ne vide que des caches.");
-        groupe(l, "Restes d'applis supprimées", "Dossiers laissés par des applis qui ne sont plus sur le téléphone.", restes, null);
+        note(l, "Ce qui est coché part avec le bouton en bas, sans toucher aux caches, ou au prochain « Nettoyer maintenant ». Le nettoyage automatique supprime seul les restes d'applis, sauf ceux à vérifier. Tout ce qui n'est pas coché attend ton choix.");
+        groupe(l, "Restes d'applis supprimées", "Dossiers laissés par des applis qui ne sont plus sur le téléphone. Ceux qui semblent contenir des photos, des documents ou des sauvegardes ne sont pas cochés. Un reste que tu décoches est gardé pour de bon.", restes, null);
         groupe(l, "Installateurs", "Fichiers d'installation d'applis, dans le dossier Téléchargements. La suggestion ne coche rien : à toi de choisir.", apks, null);
         groupe(l, "Dossiers vides", "Ils ne prennent presque pas de place. Une appli peut s'en servir plus tard, et le recréera alors. Les dossiers des applis installées ne sont pas proposés.", vides, () -> { boolean v = false; for (Moteur.Dechet d : vides) v |= !d.choisi; for (Moteur.Dechet d : vides) d.choisi = v; recreate(); });
         if (!restes.isEmpty() || !apks.isEmpty() || !vides.isEmpty()) bouton(l, "Supprimer ce qui est coché", true, this::confirmer);
@@ -43,11 +43,12 @@ public class Dechets extends Activity {
             if (c.getChildCount() > 0) c.addView(Ui.trait(this));
             CheckBox k = new CheckBox(this); k.setChecked(d.choisi); k.setClickable(false); k.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             String x = d.vide ? d.chemin : d.installateur ? Calcul.taille(d.taille) + " · " + d.nom + " " + d.version + "\n" + Conseil.titre(d.sens) + " : " + d.raison
-                : (d.fichiers == 0 ? "Vide" : Calcul.taille(d.taille) + " · " + Ui.nombre(d.fichiers, "fichier", "fichiers")) + " · Android/" + d.racine + (d.exemples.isEmpty() ? "" : "\nPar exemple : " + String.join(", ", d.exemples.subList(0, Math.min(2, d.exemples.size())))) + (d.doute == null || d.fichiers == 0 ? "" : "\nÀ vérifier : " + d.doute);
+                : (d.fichiers == 0 ? "Vide" : Calcul.taille(d.taille) + " · " + Ui.nombre(d.fichiers, "fichier", "fichiers")) + " · " + ou(d) + (d.exemples.isEmpty() ? "" : "\nPar exemple : " + String.join(", ", d.exemples.subList(0, Math.min(2, d.exemples.size())))) + (d.doute == null || d.fichiers == 0 ? "" : "\n" + (d.doute.equals(Moteur.GARDE) ? "Gardé à ta demande" : "À vérifier : " + d.doute));
             Ui.Ligne i = new Ui.Ligne(this, k).dire(d.installateur || d.vide ? new File(d.chemin).getName() : d.paquet, x);
-            i.action(() -> { d.choisi = !d.choisi; k.setChecked(d.choisi); i.setStateDescription(d.choisi ? "coché" : "non coché"); }); i.setStateDescription(d.choisi ? "coché" : "non coché"); c.addView(i);
+            i.action(() -> { d.choisi = !d.choisi; k.setChecked(d.choisi); if (d.reste() && (d.doute == null || d.doute.equals(Moteur.GARDE))) new Reglages(this).garde(d.cle(), !d.choisi); i.setStateDescription(d.choisi ? "coché" : "non coché"); }); i.setStateDescription(d.choisi ? "coché" : "non coché"); c.addView(i);
         }
     }
 
-    static String nom(Context c, Moteur.Dechet d) { return d.vide ? d.chemin + " (dossier vide)" : d.installateur ? new File(d.chemin).getName() : d.paquet + " (Android/" + d.racine + ")"; }
+    static String nom(Context c, Moteur.Dechet d) { return d.vide ? d.chemin + " (dossier vide)" : d.installateur ? new File(d.chemin).getName() : d.paquet + " (" + ou(d) + ")"; }
+    private static String ou(Moteur.Dechet d) { return "stockage".equals(d.racine) ? "racine du stockage" : "Android/" + d.racine; }
 }

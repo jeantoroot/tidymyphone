@@ -31,7 +31,7 @@ final class PageReglages {
         c.addView(new Ui.Ligne(a, Ui.chevron(a)).badge(R.drawable.ic_historique, R.color.bleu).dire("Chercher une mise à jour", "Maintenant").action(() -> a.ouvrir(Maj.class)));
         Ui.note(a, l, "Ne touche jamais aux comptes, aux connexions, aux messages ni aux photos. Rien de ce qu'il y a sur le téléphone n'est envoyé : Internet ne sert qu'aux mises à jour.");
         String v = ""; try { v = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException e) { /* elle-même */ }
-        Ui.note(a, l, "Version " + v);
+        Ui.note(a, l, "Version " + v + (v.startsWith("0.") ? " bêta" : ""));
     }
 
     private Switch bascule() { Switch s = Ui.teinter(new Switch(a)); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); return s; }
